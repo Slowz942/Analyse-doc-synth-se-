@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SESAME — Analyse Documentaire</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0f14;--surface:#151921;--surface2:#1c2230;--surface3:#232a38;--border:#2a3244;--text:#e8eaf0;--text2:#9aa3b8;--text3:#6b7590;--accent:#e84393;--accent2:#fd79a8;--green:#00cec9;--green2:#55efc4;--red:#ff6b6b;--orange:#fdcb6e;--blue:#74b9ff;--purple:#a29bfe;--gradient1:linear-gradient(135deg,#e84393,#fd79a8);--gradient2:linear-gradient(135deg,#00cec9,#55efc4);--gradient3:linear-gradient(135deg,#6c5ce7,#a29bfe);--gradient4:linear-gradient(135deg,#fdcb6e,#ffeaa7);--gradient5:linear-gradient(135deg,#e17055,#fab1a0)}
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden}::selection{background:var(--accent);color:#fff}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(12,15,20,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px}
+.nav-logo{font-family:'DM Serif Display',serif;font-size:1.2rem;background:var(--gradient1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-links{display:flex;gap:.5rem;flex-wrap:wrap}.nav-links button{background:none;border:1px solid var(--border);color:var(--text2);padding:.35rem .75rem;border-radius:6px;cursor:pointer;font-size:.75rem;font-family:'DM Sans',sans-serif;transition:all .2s}.nav-links button:hover,.nav-links button.active{border-color:var(--accent);color:var(--accent2);background:rgba(232,67,147,.1)}
+.progress-bar{position:fixed;top:60px;left:0;height:3px;z-index:101;background:var(--gradient1);transition:width .3s}
+.section{display:none;max-width:900px;margin:0 auto;padding:2rem 2rem 6rem;animation:fadeIn .5s ease}.section.active{display:block}@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.hero{min-height:45vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:8rem 2rem 3rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 40%,rgba(232,67,147,.12) 0%,transparent 50%),radial-gradient(circle at 70% 60%,rgba(108,92,231,.08) 0%,transparent 50%);animation:hg 8s ease-in-out infinite alternate}@keyframes hg{0%{transform:translate(0,0)}100%{transform:translate(-2%,2%)}}
+.hero-content{position:relative;z-index:1;max-width:700px}.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(2.2rem,5vw,3.5rem);line-height:1.15;margin-bottom:1rem}.hero h1 span{background:var(--gradient1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.hero p{color:var(--text2);font-size:1rem;margin-bottom:.3rem}
+.section-header{margin-bottom:2.5rem;padding:1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:16px;position:relative;overflow:hidden}.section-header::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.section-header.b1::before{background:var(--gradient1)}.section-header.b2::before{background:var(--gradient2)}.section-header.b3::before{background:var(--gradient3)}.section-header.b4::before{background:var(--gradient4)}.section-header.b5::before{background:var(--gradient5)}
+.section-header .bloc-num{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--accent2);text-transform:uppercase;letter-spacing:2px;margin-bottom:.4rem}.section-header h2{font-family:'DM Serif Display',serif;font-size:1.8rem;margin-bottom:.3rem}.section-header p{color:var(--text2);font-size:.9rem}
+.lesson{margin-bottom:2rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}.lesson-head{padding:1rem 1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .2s}.lesson-head:hover{background:var(--surface2)}.lesson-head h3{font-family:'DM Serif Display',serif;font-size:1.15rem}.lesson-head .arrow{font-size:1.1rem;transition:transform .3s;color:var(--text3)}.lesson.open .lesson-head .arrow{transform:rotate(180deg)}.lesson-body{display:none;padding:0 1.2rem 1.2rem}.lesson.open .lesson-body{display:block;animation:fadeIn .3s}
+h4{font-family:'DM Serif Display',serif;font-size:1.05rem;margin:1.2rem 0 .6rem;color:var(--accent2)}p{margin-bottom:.6rem}
+.formula{font-family:'JetBrains Mono',monospace;background:var(--surface3);padding:.6rem 1rem;border-radius:8px;border-left:3px solid var(--accent);margin:.6rem 0;font-size:.88rem;color:var(--green2)}
+.trap{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:10px;padding:.8rem 1rem;margin:.8rem 0}.trap-title{font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:1px;margin-bottom:.4rem}
+.tip{background:rgba(0,206,201,.08);border:1px solid rgba(0,206,201,.25);border-radius:10px;padding:.8rem 1rem;margin:.8rem 0}.tip-title{font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:1px;margin-bottom:.4rem}
+.key-rule{background:rgba(232,67,147,.1);border:1px solid rgba(232,67,147,.3);border-radius:10px;padding:.8rem 1rem;margin:.8rem 0;border-left:4px solid var(--accent)}.key-rule strong{color:var(--accent2)}
+.step-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin:.8rem 0;position:relative;padding-left:3.5rem}
+.step-box::before{content:attr(data-step);position:absolute;left:1rem;top:1.2rem;font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--accent);font-weight:700}
+.step-box h4{margin-top:0;color:var(--accent2)}
+.timeline{display:flex;gap:0;margin:1rem 0;flex-wrap:wrap}
+.timeline-item{flex:1;min-width:120px;text-align:center;padding:.8rem .5rem;background:var(--surface3);border:1px solid var(--border);position:relative;font-size:.8rem}
+.timeline-item:first-child{border-radius:8px 0 0 8px}.timeline-item:last-child{border-radius:0 8px 8px 0}
+.timeline-item .time{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--accent);display:block;margin-bottom:.2rem}
+.timeline-item strong{color:var(--accent2);font-size:.85rem}
+.tbl-wrap{overflow-x:auto;margin:.6rem 0}table{width:100%;border-collapse:collapse;font-size:.85rem}th{text-align:left;padding:.5rem .7rem;background:var(--surface3);border-bottom:2px solid var(--accent);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent2)}td{padding:.5rem .7rem;border-bottom:1px solid var(--border)}tr:hover td{background:rgba(232,67,147,.05)}
+.nav-buttons{display:flex;justify-content:space-between;margin-top:2rem;gap:1rem}.nav-btn{padding:.7rem 1.2rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;transition:all .3s}.nav-btn:hover{border-color:var(--accent);background:var(--surface2)}.nav-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.nav-btn.primary:hover{background:var(--accent2);color:var(--bg)}
+@media(max-width:700px){.nav{padding:0 .5rem}.nav-links button{font-size:.6rem;padding:.2rem .4rem}.hero{padding:5rem 1rem 2rem}.section{padding:1rem 1rem 4rem}.lesson-head h3{font-size:1rem}.timeline{flex-direction:column}.timeline-item{border-radius:8px !important;margin-bottom:.3rem}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+<div class="nav-logo">SESAME Analyse Doc</div>
+<div class="nav-links">
+<button onclick="showSection('home')" class="active" id="nav-home">Accueil</button>
+<button onclick="showSection('b1')" id="nav-b1">Format</button>
+<button onclick="showSection('b2')" id="nav-b2">Méthode</button>
+<button onclick="showSection('b3')" id="nav-b3">Repérage</button>
+<button onclick="showSection('b4')" id="nav-b4">Analyse</button>
+<button onclick="showSection('b5')" id="nav-b5">Synthèse</button>
+</div>
+</nav>
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+
+<!-- HOME -->
+<div class="section active" id="sec-home">
+<div class="hero"><div class="hero-content">
+<h1>Analyse <span>Documentaire</span></h1>
+<p>20 questions · 2 heures · ~20 pages de documents · 0 point négatif</p>
+<p style="color:var(--text3);font-size:.85rem">L'épreuve la plus longue, la plus redoutée, et souvent la plus discriminante du concours.</p>
+<p style="color:var(--text3);font-size:.85rem">Séquence "Analyser" — 14h30 le jour du concours (dernière épreuve)</p>
+</div></div>
+
+<div style="max-width:900px;margin:0 auto 3rem;padding:0 2rem">
+<div class="key-rule">
+<strong>Pourquoi cette épreuve est décisive :</strong> Les coefficients varient entre 8 et 25 selon les écoles. Pour certaines écoles, c'est LE plus gros coefficient. Et comme la plupart des candidats ne sont PAS préparés (les profs de terminale ne travaillent pas ce format), c'est là que tu peux faire la différence.
+</div>
+</div>
+</div>
+
+<!-- ═══════════ BLOC 1 — FORMAT ═══════════ -->
+<div class="section" id="sec-b1">
+<div class="section-header b1"><div class="bloc-num">Bloc 1 — Comprendre l'épreuve</div><h2>Le format exact</h2><p>Avant de travailler la méthode, il faut comprendre précisément ce qu'on te demande.</p></div>
+
+<div class="lesson" id="l1-1"><div class="lesson-head" onclick="toggleLesson('l1-1')"><h3>L'épreuve en détail</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<h4>Ce que tu reçois</h4>
+<p>Un <strong>dossier documentaire d'environ 20 pages</strong> composé de :</p>
+<p>• Une vingtaine de <strong>textes</strong> (articles, extraits, tribunes, rapports)</p>
+<p>• Une dizaine d'<strong>illustrations</strong> (graphiques, tableaux statistiques, infographies)</p>
+<p>• Tous les documents portent sur <strong>une même thématique</strong></p>
+<p>• Il peut y avoir un texte <strong>en anglais</strong></p>
+
+<h4>Ce que tu dois faire</h4>
+<p>Répondre à <strong>20 questions QCM</strong> réparties en 3 types :</p>
+
+<div class="tbl-wrap"><table>
+<tr><th>Type</th><th>Principe</th><th>Barème</th></tr>
+<tr><td><strong>Repérage</strong></td><td>Trouver une info précise dans UN texte du dossier</td><td>1 bonne réponse parmi 4. Juste = points. Faux/vide = 0.</td></tr>
+<tr><td><strong>Analyse</strong></td><td>Plusieurs propositions correctes à retrouver dans PLUSIEURS textes</td><td>Toutes les bonnes réponses = points. Au moins 1 fausse = 0.</td></tr>
+<tr><td><strong>Synthèse</strong></td><td>Reconstituer une synthèse structurée (intro, parties, conclusion, ouverture)</td><td>Juste = points. Faux/vide = 0.</td></tr>
+</table></div>
+
+<div class="trap">
+<div class="trap-title">⚠️ ATTENTION — QUESTIONS D'ANALYSE</div>
+<p>Pour les questions d'analyse, si tu sélectionnes <strong>au moins une mauvaise réponse</strong> → tu obtiens <strong>0 point</strong> pour toute la question, même si les autres étaient justes. C'est le piège le plus dangereux de l'épreuve. Mieux vaut être sûr de 2 réponses sur 3 que de cocher une 3e douteuse.</p>
+</div>
+
+<h4>Conditions le jour J</h4>
+<p>• Épreuve à distance, depuis chez toi</p>
+<p>• Pas de navigateur Internet</p>
+<p>• Pas de brouillon papier → un <strong>brouillon numérique</strong> est intégré à la plateforme</p>
+<p>• L'épreuve commence à <strong>14h30</strong> (dernière de la journée → gère ta fatigue)</p>
+</div></div>
+
+<div class="lesson" id="l1-2"><div class="lesson-head" onclick="toggleLesson('l1-2')"><h3>Gestion du temps — Le plan de bataille</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<div class="key-rule">
+<strong>2 heures pour 20 questions + ~20 pages de lecture.</strong> Ça semble confortable mais ça ne l'est pas. La densité des documents et la finesse des questions rendent chaque minute précieuse.
+</div>
+
+<div class="timeline">
+<div class="timeline-item"><span class="time">0 → 5 min</span><strong>Lire les questions</strong></div>
+<div class="timeline-item"><span class="time">5 → 50 min</span><strong>Lecture active du dossier</strong></div>
+<div class="timeline-item"><span class="time">50 → 80 min</span><strong>Repérage + Analyse</strong></div>
+<div class="timeline-item"><span class="time">80 → 110 min</span><strong>Synthèse</strong></div>
+<div class="timeline-item"><span class="time">110 → 120 min</span><strong>Relecture</strong></div>
+</div>
+
+<div class="tip">
+<div class="tip-title">💡 RÉPARTITION OPTIMALE</div>
+<p><strong>45 min</strong> pour lire le dossier avec prise de notes</p>
+<p><strong>30 min</strong> pour les questions de repérage et d'analyse</p>
+<p><strong>30 min</strong> pour les questions de synthèse</p>
+<p><strong>15 min</strong> de marge (relecture + questions difficiles)</p>
+</div>
+
+</div></div>
+
+<div class="nav-buttons"><button class="nav-btn" onclick="showSection('home')">← Accueil</button><button class="nav-btn primary" onclick="showSection('b2')">Méthode de lecture →</button></div>
+</div>
+
+<!-- ═══════════ BLOC 2 — MÉTHODE ═══════════ -->
+<div class="section" id="sec-b2">
+<div class="section-header b2"><div class="bloc-num">Bloc 2 — La méthode</div><h2>Lecture active & Prise de notes</h2><p>La méthode de lecture est ce qui sépare les candidats qui réussissent de ceux qui se noient dans les documents.</p></div>
+
+<div class="lesson" id="l2-1"><div class="lesson-head" onclick="toggleLesson('l2-1')"><h3>Étape 1 — Lire les questions d'abord (5 min)</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<div class="key-rule">
+<strong>TOUJOURS lire les questions AVANT le dossier.</strong> Tu sauras ce que tu cherches et ta lecture sera ciblée.
+</div>
+
+<p>Pendant ces 5 minutes :</p>
+<p>• Lis les 20 questions rapidement</p>
+<p>• <strong>Surligne mentalement les mots-clés</strong> de chaque question</p>
+<p>• Identifie le type de chaque question (repérage / analyse / synthèse)</p>
+<p>• Note dans le brouillon numérique les thèmes récurrents des questions</p>
+
+<div class="tip">
+<div class="tip-title">💡 POURQUOI CETTE ÉTAPE EST CRUCIALE</div>
+<p>Sans avoir lu les questions, tu lis le dossier "en aveugle" et tu retiens tout. Avec les questions en tête, tu lis en mode <strong>chasseur</strong> : tu sais exactement ce que tu cherches.</p>
+</div>
+</div></div>
+
+<div class="lesson" id="l2-2"><div class="lesson-head" onclick="toggleLesson('l2-2')"><h3>Étape 2 — Lecture active du dossier (45 min)</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<h4>La technique de lecture en 3 couches</h4>
+
+<div class="step-box" data-step="1">
+<h4>Couche 1 — Survol (5 min)</h4>
+<p>Lis les <strong>titres, sous-titres, chapeaux, légendes</strong> de TOUS les documents. Note la <strong>structure globale</strong> du dossier dans le brouillon : quels sont les grands thèmes abordés ?</p>
+</div>
+
+<div class="step-box" data-step="2">
+<h4>Couche 2 — Lecture ciblée (30 min)</h4>
+<p>Lis chaque document en entier. Pour chaque texte, note dans le brouillon :</p>
+<p>• Le <strong>numéro du document</strong></p>
+<p>• L'<strong>idée principale</strong> en 1 phrase</p>
+<p>• Les <strong>chiffres clés</strong> (dates, pourcentages, noms)</p>
+<p>• La <strong>thèse de l'auteur</strong> (pour / contre / neutre)</p>
+</div>
+
+<div class="step-box" data-step="3">
+<h4>Couche 3 — Regroupement (10 min)</h4>
+<p>Regroupe tes notes par <strong>thèmes</strong>. Identifie quels documents vont ensemble, quels documents s'opposent. C'est la base de la synthèse.</p>
+</div>
+
+<div class="trap">
+<div class="trap-title">⚠️ PIÈGE — LA LECTURE PASSIVE</div>
+<p>Ne lis JAMAIS passivement. Si tu lis sans noter, tu oublieras 80% des détails. Le brouillon numérique est ton meilleur ami. Note TOUT ce qui te semble important, même si tu ne sais pas encore à quelle question ça correspond.</p>
+</div>
+
+<h4>Ce qu'il faut noter pour chaque document</h4>
+<div class="formula">Doc [n°] | Source : [journal/auteur] | Thèse : [pour/contre quoi] | Chiffres : [les données clés] | Lien avec doc [n°]</div>
+
+<div class="tip">
+<div class="tip-title">💡 TECHNIQUE DU CARTOGRAPHE</div>
+<p>Imagine que tu dessines une <strong>carte mentale</strong> du dossier. Au centre : la thématique. Autour : les sous-thèmes. Chaque document est un point sur la carte. Les documents qui se rejoignent sont reliés, ceux qui s'opposent sont séparés.</p>
+</div>
+</div></div>
+
+<div class="lesson" id="l2-3"><div class="lesson-head" onclick="toggleLesson('l2-3')"><h3>La méthode alternative (bonne mémoire)</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<p>Si tu as une excellente mémoire, tu peux procéder autrement :</p>
+<p>1. Lis les questions</p>
+<p>2. Lis le dossier document par document</p>
+<p>3. Réponds aux questions <strong>au fur et à mesure</strong> de la lecture</p>
+
+<div class="trap">
+<div class="trap-title">⚠️ RISQUE DE CETTE MÉTHODE</div>
+<p>Tu dois te souvenir de 20 questions et de 20+ pages. Si ta mémoire flanque, tu perds du temps à relire. Cette méthode ne fonctionne que si tu as une mémoire quasi-photographique. Sinon, utilise la méthode standard avec prise de notes.</p>
+</div>
+</div></div>
+
+<div class="nav-buttons"><button class="nav-btn" onclick="showSection('b1')">← Format</button><button class="nav-btn primary" onclick="showSection('b3')">Repérage →</button></div>
+</div>
+
+<!-- ═══════════ BLOC 3 — REPÉRAGE ═══════════ -->
+<div class="section" id="sec-b3">
+<div class="section-header b3"><div class="bloc-num">Bloc 3 — Questions de repérage</div><h2>Trouver l'info dans le bon document</h2><p>Les questions les plus "faciles" si tu as bien lu. Mais le piège est dans les détails.</p></div>
+
+<div class="lesson" id="l3-1"><div class="lesson-head" onclick="toggleLesson('l3-1')"><h3>Stratégie pour le repérage</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<div class="key-rule">
+<strong>Principe :</strong> On te pose une question et la réponse se trouve dans <strong>un seul document</strong>. Tu dois retrouver lequel et choisir la bonne option parmi 4.
+</div>
+
+<h4>Comment procéder</h4>
+<p>1. Lis la question et identifie les <strong>mots-clés</strong></p>
+<p>2. Grâce à tes notes, identifie <strong>quel document</strong> traite de ce sujet</p>
+<p>3. Retourne dans ce document et localise le passage précis</p>
+<p>4. Vérifie que la réponse correspond <strong>exactement</strong> à ce qui est écrit</p>
+
+<div class="trap">
+<div class="trap-title">⚠️ PIÈGE N°1 — LA REFORMULATION TROMPEUSE</div>
+<p>Les 4 options de réponse contiennent souvent des mots du texte. Mais certaines reformulations <strong>changent le sens</strong> :</p>
+<p>• Le texte dit "la majorité des experts" → l'option dit "tous les experts" → <strong>FAUX</strong></p>
+<p>• Le texte dit "en augmentation" → l'option dit "en forte augmentation" → <strong>FAUX</strong> (l'adjectif change le sens)</p>
+<p>• Le texte dit "pourrait" → l'option dit "va" → <strong>FAUX</strong> (hypothèse ≠ certitude)</p>
+</div>
+
+<div class="trap">
+<div class="trap-title">⚠️ PIÈGE N°2 — LE MÉLANGE DE DOCUMENTS</div>
+<p>Une option de réponse peut combiner des infos de deux documents différents de manière incorrecte. Chaque info doit être vérifiée dans le document source correspondant.</p>
+</div>
+
+<div class="tip">
+<div class="tip-title">💡 TECHNIQUE EXPRESS</div>
+<p>Si tu hésites entre deux réponses :</p>
+<p>• Relis le passage du texte mot pour mot</p>
+<p>• L'option qui utilise des <strong>termes extrêmes</strong> (tous, jamais, toujours, aucun) est souvent fausse</p>
+<p>• L'option qui <strong>nuance</strong> (certains, parfois, en partie) est souvent juste</p>
+</div>
+</div></div>
+
+<div class="lesson" id="l3-2"><div class="lesson-head" onclick="toggleLesson('l3-2')"><h3>Exemples de questions de repérage</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<p>Voici le type de formulations que tu rencontreras :</p>
+
+<div class="formula">"Selon le document X, quel est le pourcentage de..."</div>
+<div class="formula">"D'après l'auteur du texte Y, la cause principale de... est..."</div>
+<div class="formula">"Dans le graphique Z, quelle tendance observe-t-on entre 2020 et 2025 ?"</div>
+<div class="formula">"Quel document mentionne que... ?"</div>
+
+<h4>Les graphiques et tableaux</h4>
+<p>Pour les données chiffrées :</p>
+<p>• Lis <strong>le titre</strong> du graphique (il dit souvent ce qu'on mesure)</p>
+<p>• Vérifie les <strong>unités</strong> (%, millions, milliards, par an...)</p>
+<p>• Repère les <strong>tendances</strong> (hausse, baisse, stabilité)</p>
+<p>• Attention aux <strong>échelles</strong> (un graphique peut exagérer visuellement une tendance)</p>
+
+<div class="trap">
+<div class="trap-title">⚠️ PIÈGE N°3 — CONFUSION ENTRE TEXTE ET GRAPHIQUE</div>
+<p>Un texte peut dire "la pollution augmente" et un graphique peut montrer une baisse dans une zone spécifique. Les deux sont vrais mais ne parlent pas de la même chose. Vérifie toujours le contexte exact (lieu, période, indicateur).</p>
+</div>
+</div></div>
+
+<div class="nav-buttons"><button class="nav-btn" onclick="showSection('b2')">← Méthode</button><button class="nav-btn primary" onclick="showSection('b4')">Analyse →</button></div>
+</div>
+
+<!-- ═══════════ BLOC 4 — ANALYSE ═══════════ -->
+<div class="section" id="sec-b4">
+<div class="section-header b4"><div class="bloc-num">Bloc 4 — Questions d'analyse</div><h2>Croiser les documents</h2><p>Ici, il faut recouper les informations de PLUSIEURS documents. C'est le niveau intermédiaire.</p></div>
+
+<div class="lesson" id="l4-1"><div class="lesson-head" onclick="toggleLesson('l4-1')"><h3>Stratégie pour l'analyse</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<div class="key-rule">
+<strong>Principe :</strong> On te donne plusieurs propositions. Tu dois cocher <strong>toutes celles qui sont correctes</strong>, en cherchant les réponses dans <strong>différents documents</strong> du dossier.
+</div>
+
+<div class="trap">
+<div class="trap-title">⚠️ PIÈGE MORTEL — UNE FAUSSE RÉPONSE = 0 POINT</div>
+<p>Si tu sélectionnes ne serait-ce qu'une seule mauvaise proposition, tu obtiens <strong>0 pour toute la question</strong>, même si tes autres choix étaient corrects.</p>
+<p>Conséquence : <strong>ne coche que ce dont tu es SÛR</strong>. En cas de doute, mieux vaut ne pas cocher une proposition incertaine.</p>
+</div>
+
+<h4>Méthode en 4 temps</h4>
+
+<div class="step-box" data-step="1">
+<h4>Vérifie chaque proposition individuellement</h4>
+<p>Ne regarde pas les propositions ensemble. Prends-les une par une et cherche si elle est confirmée par un document.</p>
+</div>
+
+<div class="step-box" data-step="2">
+<h4>Cherche le document source</h4>
+<p>Pour chaque proposition, identifie quel document la confirme. Si tu ne trouves aucun document qui la soutient → elle est probablement fausse.</p>
+</div>
+
+<div class="step-box" data-step="3">
+<h4>Vérifie la fidélité</h4>
+<p>La proposition reformule-t-elle fidèlement le document ? Attention aux nuances (quantité, temporalité, causalité).</p>
+</div>
+
+<div class="step-box" data-step="4">
+<h4>Élimine les douteuses</h4>
+<p>Mieux vaut ne pas cocher une proposition douteuse que de risquer 0 sur toute la question.</p>
+</div>
+
+<h4>Les pièges récurrents en analyse</h4>
+
+<div class="tbl-wrap"><table>
+<tr><th>Piège</th><th>Exemple</th></tr>
+<tr><td>Généralisation abusive</td><td>Le texte parle de la France, la proposition parle de "l'Europe"</td></tr>
+<tr><td>Inversion causale</td><td>Le texte dit "A cause B", la proposition dit "B cause A"</td></tr>
+<tr><td>Confusion corrélation/causalité</td><td>"X et Y augmentent ensemble" ≠ "X provoque Y"</td></tr>
+<tr><td>Ajout non justifié</td><td>La proposition ajoute un détail qui n'est dans aucun document</td></tr>
+<tr><td>Contradiction subtile</td><td>2 documents disent le contraire et la proposition n'en cite qu'un</td></tr>
+</table></div>
+</div></div>
+
+<div class="nav-buttons"><button class="nav-btn" onclick="showSection('b3')">← Repérage</button><button class="nav-btn primary" onclick="showSection('b5')">Synthèse →</button></div>
+</div>
+
+<!-- ═══════════ BLOC 5 — SYNTHÈSE ═══════════ -->
+<div class="section" id="sec-b5">
+<div class="section-header b5"><div class="bloc-num">Bloc 5 — Questions de synthèse</div><h2>Reconstituer une synthèse complète</h2><p>La partie la plus complexe. Tu dois reconstituer un plan structuré à partir du dossier.</p></div>
+
+<div class="lesson" id="l5-1"><div class="lesson-head" onclick="toggleLesson('l5-1')"><h3>Comment fonctionne la synthèse</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<div class="key-rule">
+<strong>Principe :</strong> On te donne des propositions et tu dois <strong>reconstituer une synthèse structurée</strong> en sélectionnant les éléments correspondant à chaque partie :
+</div>
+
+<h4>Structure de la synthèse à reconstituer</h4>
+
+<div class="tbl-wrap"><table>
+<tr><th>Élément</th><th>Ce que c'est</th><th>Ce qu'on te demande</th></tr>
+<tr><td><strong>Introduction</strong></td><td>Présentation du thème et de la problématique</td><td>Choisir la phrase d'intro parmi les propositions</td></tr>
+<tr><td><strong>Partie 1</strong></td><td>Premier axe d'analyse</td><td>Sélectionner les sous-parties qui vont dans la partie 1</td></tr>
+<tr><td><strong>Partie 2</strong></td><td>Deuxième axe d'analyse</td><td>Sélectionner les sous-parties qui vont dans la partie 2</td></tr>
+<tr><td><strong>Conclusion</strong></td><td>Bilan de la réflexion</td><td>Choisir la phrase de conclusion</td></tr>
+<tr><td><strong>Ouverture</strong></td><td>Perspective, prolongement</td><td>Choisir la phrase d'ouverture</td></tr>
+</table></div>
+
+<div class="tip">
+<div class="tip-title">💡 C'EST QUOI UNE BONNE SYNTHÈSE ?</div>
+<p>Une synthèse N'EST PAS un résumé. Un résumé suit l'ordre des documents. Une synthèse <strong>réorganise les idées par thèmes</strong>, en croisant les documents entre eux.</p>
+<p>Pense : <strong>thème 1</strong> (avec apports de docs 2, 5, 8) puis <strong>thème 2</strong> (avec apports de docs 1, 3, 7).</p>
+</div>
+</div></div>
+
+<div class="lesson" id="l5-2"><div class="lesson-head" onclick="toggleLesson('l5-2')"><h3>Stratégie pour réussir la synthèse</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<div class="step-box" data-step="1">
+<h4>Identifie la problématique</h4>
+<p>Quelle est la grande question que pose le dossier ? Ça te donne le fil conducteur de la synthèse. L'introduction correcte sera celle qui pose cette problématique.</p>
+</div>
+
+<div class="step-box" data-step="2">
+<h4>Identifie les 2 grands axes</h4>
+<p>Les dossiers SESAME se découpent presque toujours en 2 axes. Cherche les oppositions classiques :</p>
+<p>• Avantages vs Inconvénients</p>
+<p>• Causes vs Conséquences</p>
+<p>• Constats vs Solutions</p>
+<p>• Dimension économique vs Dimension sociale</p>
+<p>• Niveau national vs Niveau international</p>
+</div>
+
+<div class="step-box" data-step="3">
+<h4>Classe les sous-parties</h4>
+<p>Chaque proposition de sous-partie appartient à l'un des 2 axes. Demande-toi : "cette idée parle plutôt de l'axe 1 ou de l'axe 2 ?" et classe-la.</p>
+</div>
+
+<div class="step-box" data-step="4">
+<h4>La conclusion résume, l'ouverture élargit</h4>
+<p><strong>Conclusion</strong> = bilan neutre qui reprend les 2 axes sans ajouter d'idée nouvelle</p>
+<p><strong>Ouverture</strong> = question nouvelle, perspective future, élargissement du sujet</p>
+</div>
+
+<div class="trap">
+<div class="trap-title">⚠️ PIÈGE N°4 — CONFONDRE CONCLUSION ET OUVERTURE</div>
+<p>La <strong>conclusion</strong> ferme le débat en résumant. L'<strong>ouverture</strong> ouvre une nouvelle piste. Ne les inverse pas.</p>
+<p>Exemple : "Le réchauffement climatique menace l'économie et l'environnement" = <strong>conclusion</strong></p>
+<p>"Quelle sera la place de l'IA dans la lutte climatique ?" = <strong>ouverture</strong></p>
+</div>
+
+<div class="trap">
+<div class="trap-title">⚠️ PIÈGE N°5 — L'INTRO QUI PREND POSITION</div>
+<p>L'introduction d'une synthèse doit être <strong>neutre et descriptive</strong>. Elle pose le sujet et la problématique sans donner d'opinion. Si une proposition d'intro prend parti, elle est probablement fausse.</p>
+</div>
+</div></div>
+
+<div class="lesson" id="l5-3"><div class="lesson-head" onclick="toggleLesson('l5-3')"><h3>Récap — Les 10 commandements de l'analyse documentaire</h3><span class="arrow">▼</span></div><div class="lesson-body">
+
+<div class="key-rule">
+<strong>1.</strong> Tu liras les questions AVANT le dossier.<br>
+<strong>2.</strong> Tu prendras des notes pour CHAQUE document (brouillon numérique).<br>
+<strong>3.</strong> Tu noteras le numéro du document à côté de chaque info clé.<br>
+<strong>4.</strong> Tu ne cocheras JAMAIS une réponse dont tu n'es pas sûr en analyse (1 fausse = 0).<br>
+<strong>5.</strong> Tu vérifieras chaque option mot par mot dans le texte source.<br>
+<strong>6.</strong> Tu te méfieras des termes extrêmes (tous, jamais, aucun, toujours).<br>
+<strong>7.</strong> Tu distingueras corrélation et causalité.<br>
+<strong>8.</strong> Tu identifieras les 2 axes du dossier pour la synthèse.<br>
+<strong>9.</strong> Tu ne confondras pas conclusion (bilan) et ouverture (perspective).<br>
+<strong>10.</strong> Tu répondras à TOUT (pas de points négatifs pour repérage et synthèse).
+</div>
+
+<h4>Répartition du temps — Dernière vérification</h4>
+<div class="timeline">
+<div class="timeline-item"><span class="time">5 min</span><strong>Questions</strong></div>
+<div class="timeline-item"><span class="time">45 min</span><strong>Lecture + Notes</strong></div>
+<div class="timeline-item"><span class="time">30 min</span><strong>Repérage + Analyse</strong></div>
+<div class="timeline-item"><span class="time">30 min</span><strong>Synthèse</strong></div>
+<div class="timeline-item"><span class="time">10 min</span><strong>Relecture</strong></div>
+</div>
+
+<div class="tip">
+<div class="tip-title">💡 LE CONSEIL QUI FAIT LA DIFFÉRENCE</div>
+<p>L'épreuve est à 14h30, après une matinée entière d'épreuves. Tu seras fatigué. Prévois un <strong>en-cas sucré</strong> et de l'eau pour la pause entre les séquences. Ton cerveau a besoin de carburant pour cette dernière épreuve de 2 heures.</p>
+</div>
+</div></div>
+
+<div class="nav-buttons"><button class="nav-btn" onclick="showSection('b4')">← Analyse</button><button class="nav-btn primary" onclick="showSection('home')">Retour à l'accueil</button></div>
+</div>
+
+<script>
+function showSection(id){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.nav-links button').forEach(b=>b.classList.remove('active'));document.getElementById('sec-'+id).classList.add('active');document.getElementById('nav-'+id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});const map={home:0,b1:20,b2:40,b3:60,b4:80,b5:100};document.getElementById('progressBar').style.width=(map[id]||0)+'%'}
+function toggleLesson(id){document.getElementById(id).classList.toggle('open')}
+</script>
+</body>
+</html>
